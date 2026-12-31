@@ -782,7 +782,7 @@ body[data-theme="dark"] #stage.v .node-label .xh,body[data-theme="dark"] .ps.v .
 body[data-theme="dark"] #stage.v .node.meta-note>.node-label,body[data-theme="dark"] .ps.v .node.meta-note>.node-label{color:#71809a}
 body[data-theme="dark"] #stage.v .node-label:hover,body[data-theme="dark"] .ps.v .node-label:hover{background:rgba(77,179,232,.10);border-color:rgba(77,179,232,.55)}
 </style>
-<link rel="stylesheet" href="assets/book.css?v=1535">
+<link rel="stylesheet" href="assets/book.css?v=1540">
 </head>
 <body>
 
@@ -1063,7 +1063,7 @@ body[data-theme="dark"] #stage.v .node-label:hover,body[data-theme="dark"] .ps.v
     <h3 id="__impHead">选择 Excel / CSV 文件</h3>
     <p class="help-note">一行一人，用「父姓名」（或「编号」）连接父子关系；系统自动识别常见列名，导入前可逐项核对并预览生成的世系。</p>
     <div class="imp-filebar">
-      <input type="file" id="__impChoose" onchange="window.impOnChoose&&impOnChoose(this)" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <input type="file" id="__impChoose" onchange="window.zpImpChoose&&zpImpChoose(this)" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
       <button type="button" class="imp-btn" id="__impTplBtn">下载导入模板</button>
     </div>
     <p class="imp-hint" id="__impFileInfo"></p>
@@ -6212,19 +6212,6 @@ function buildPrintDomReal(){
 /* 导出进行中全局数据是临时子树：此时打印会输出分支内容，跳过本次打印 */
 window.addEventListener('beforeprint', () => { if (!_exportLock && !bkIsOpenFn()) buildPrintDomReal(); });
 
-/* ---------- ⑭ 表格导入 / 成册预览 事件绑定（v15.32） ---------- */
-(function bindBookAndImport(){
-  const $ = id => document.getElementById(id);
-  $('__impModal').addEventListener('mousedown', e => { if (e.target.id === '__impModal') closeImportModal(); });
-  $('__bookModal').addEventListener('mousedown', e => { if (e.target.id === '__bookModal') closeBookPreview(); });
-  $('__impCancel').addEventListener('click', closeImportModal);
-  $('__impOk').addEventListener('click', impCommit);
-  $('__impTplBtn').addEventListener('click', impTemplate);
-  window.impOnChoose = function(inp){ const f = inp.files && inp.files[0]; if (f) Promise.resolve(impHandleFile(f)).finally(() => { inp.value = ''; }); };
-  $('__bookClose').addEventListener('click', closeBookPreview);
-  $('__bookPrint').addEventListener('click', bkPrint);
-})();
-
 /* ---------- ⑬ 键盘总控（分层守卫：搜索框 > 弹窗 > 输入型目标 > 全局快捷键） ---------- */
 document.addEventListener('keydown', e => {
   const target = e.target;
@@ -6343,5 +6330,5 @@ else if (_seededFrom === 'file') toast('黄氏八十代字辈与谱头已预置�
 </script>
 
 <div id="printArea"></div>
-<script src="assets/book.js?v=1535"></script>
+<script src="assets/book.js?v=1540"></script>
 </body></html>

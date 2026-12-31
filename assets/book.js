@@ -1,4 +1,4 @@
-/* 表格导入 + 成册预览（v15.32）：独立加载，不污染主文件体积 */
+/* 表格导入 + 成册预览（v15.40）：独立加载，不污染主文件体积 */
 /* ============ 一、Excel / CSV 表格导入 ============ */
 function impIsOpen(){ return document.getElementById('__impModal').classList.contains('open'); }
 let impState = null;
@@ -598,3 +598,18 @@ function bkPrint(){
   closeBookPreview();
   setTimeout(() => window.print(), 80);
 }
+
+/* 自绑定：book.js 在 index.html 主脚本之后加载，绑定此处不与主脚本耦合 */
+(function bindBookAndImport(){
+  const $ = id => document.getElementById(id);
+  const imp = $('__impModal'), book = $('__bookModal');
+  if (!imp || !book) return;
+  imp.addEventListener('mousedown', e => { if (e.target.id === '__impModal') closeImportModal(); });
+  book.addEventListener('mousedown', e => { if (e.target.id === '__bookModal') closeBookPreview(); });
+  $('__impCancel').addEventListener('click', closeImportModal);
+  $('__impOk').addEventListener('click', impCommit);
+  $('__impTplBtn').addEventListener('click', impTemplate);
+  window.zpImpChoose = function(inp){ const f = inp.files && inp.files[0]; if (f) Promise.resolve(impHandleFile(f)).finally(() => { inp.value = ''; }); };
+  $('__bookClose').addEventListener('click', closeBookPreview);
+  $('__bookPrint').addEventListener('click', bkPrint);
+})();
