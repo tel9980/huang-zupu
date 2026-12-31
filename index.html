@@ -782,6 +782,7 @@ body[data-theme="dark"] #stage.v .node-label .xh,body[data-theme="dark"] .ps.v .
 body[data-theme="dark"] #stage.v .node.meta-note>.node-label,body[data-theme="dark"] .ps.v .node.meta-note>.node-label{color:#71809a}
 body[data-theme="dark"] #stage.v .node-label:hover,body[data-theme="dark"] .ps.v .node-label:hover{background:rgba(77,179,232,.10);border-color:rgba(77,179,232,.55)}
 </style>
+<link rel="stylesheet" href="assets/book.css?v=1535">
 </head>
 <body>
 
@@ -926,6 +927,7 @@ body[data-theme="dark"] #stage.v .node-label:hover,body[data-theme="dark"] .ps.v
   <span id="statsChip"><b>4</b> 位成员 · 配偶 <b>2</b> · 4 代</span>
   <button class="btn is-saved" id="saveState" title="编辑即自动保存（存于本浏览器），无需手动操作"><span class="dot"></span>已保存</button>
   <input type="file" id="__importFile" accept=".json,.html,.htm,.md,.markdown,application/json,text/html,text/markdown" style="display:none">
+  <input type="file" id="__impFile" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
   <input type="file" id="__photoDirInput" webkitdirectory multiple style="display:none">
 </header>
 
@@ -1044,6 +1046,30 @@ body[data-theme="dark"] #stage.v .node-label:hover,body[data-theme="dark"] .ps.v
       <p class="help-note">已补充「𨻧、𠮷、𡊨、𠀀」等字形。其他缺字会先用本机系统字体转成小图放进 PDF（其余文字仍可搜索、可缩放）；系统也画不出时才需选择包含该字、允许嵌入的本机 TrueType 字体。字体不会上传。内置字库不涵盖所有生僻字或韩文。</p>
     </details>
     <div class="modal-btns"><button id="__pdfCancel">关闭</button><button class="primary" id="__pdfGo">导出</button></div>
+  </div>
+</div>
+<div class="modal-mask" id="__bookModal" role="dialog" aria-modal="true" aria-labelledby="__bookTitle">
+  <div class="modal">
+    <div class="bk-bar">
+      <h3 id="__bookTitle">成册预览 · A4 打印版</h3>
+      <span class="imp-hint">封面 · 谱序 · 凡例 · 目录 · 五世一表 · 页码；点「打印成册」在浏览器里选「另存为 PDF」即得电子书</span>
+      <div class="modal-btns"><button id="__bookClose">关闭</button><button class="primary" id="__bookPrint">打印成册</button></div>
+    </div>
+    <div id="__bookBody"></div>
+  </div>
+</div>
+<div class="modal-mask" id="__impModal" role="dialog" aria-modal="true" aria-labelledby="__impHead">
+  <div class="modal">
+    <h3 id="__impHead">选择 Excel / CSV 文件</h3>
+    <p class="help-note">一行一人，用「父姓名」（或「编号」）连接父子关系；系统自动识别常见列名，导入前可逐项核对并预览生成的世系。</p>
+    <div class="imp-filebar">
+      <input type="file" id="__impChoose" onchange="window.impOnChoose&&impOnChoose(this)" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <button type="button" class="imp-btn" id="__impTplBtn">下载导入模板</button>
+    </div>
+    <p class="imp-hint" id="__impFileInfo"></p>
+    <div id="__impMap"></div>
+    <div id="__impPreview"></div>
+    <div class="modal-btns"><button id="__impCancel">取消</button><button class="primary" id="__impOk" disabled>确认导入</button></div>
   </div>
 </div>
 <div id="__toast" role="status" style="opacity: 0;">已自动保存在本浏览器，编辑即保存</div>
@@ -2943,10 +2969,12 @@ document.getElementById('btnFile').addEventListener('click', e => {
   } else {
       m.appendChild(mi('备份到文件', '', 'json', backupToFile, '导出 json 备份（含成员照片缩略图）：换电脑 / 防清缓存'));
       m.appendChild(mi('备份（含照片原图）', '', 'json', () => backupToFile(true), '在备份 json 里附上全部原图，换电脑后点头像仍可看大图（文件更大）'));
+      m.appendChild(mi('表格导入（Excel / CSV）', '', '', openImportModal, '下载模板、字段对应、预览核对后导入生树'));
       m.appendChild(mi('恢复备份', '', 'json', () => document.getElementById('__importFile').click(), '导入 json / Markdown 备份（也支持旧版 HTML）'));
       m.appendChild(mi('导入照片文件夹…', '', '', () => document.getElementById('__photoDirInput').click(), '按文件名匹配成员姓名，批量设置照片'));
       m.appendChild(msep());
       if (!NO_PDF) m.appendChild(mi('导出 PDF', '', '', exportPDF, '单页高清 / A4 分页'));
+      m.appendChild(mi('成册预览 · 打印', '', '', openBookPreview, '封面 + 谱序 + 凡例 + 目录 + 五世一表 + 页码，网页内预览后打印或另存 PDF'));
       m.appendChild(mi('导出世系录', '', '五世一表', exportShixilu, '欧式表格：浏览器打开即可打印'));
       m.appendChild(mi('导出 Markdown（可导回）', '', 'md', exportMarkdown, '导出 .md 纯文本（谱序 / 字辈 / 成员信息）：「恢复备份」可直接原样导回'));
       m.appendChild(msep());
@@ -6182,7 +6210,20 @@ function buildPrintDomReal(){
   area.appendChild(rootUl);
 }
 /* 导出进行中全局数据是临时子树：此时打印会输出分支内容，跳过本次打印 */
-window.addEventListener('beforeprint', () => { if (!_exportLock) buildPrintDomReal(); });
+window.addEventListener('beforeprint', () => { if (!_exportLock && !bkIsOpenFn()) buildPrintDomReal(); });
+
+/* ---------- ⑭ 表格导入 / 成册预览 事件绑定（v15.32） ---------- */
+(function bindBookAndImport(){
+  const $ = id => document.getElementById(id);
+  $('__impModal').addEventListener('mousedown', e => { if (e.target.id === '__impModal') closeImportModal(); });
+  $('__bookModal').addEventListener('mousedown', e => { if (e.target.id === '__bookModal') closeBookPreview(); });
+  $('__impCancel').addEventListener('click', closeImportModal);
+  $('__impOk').addEventListener('click', impCommit);
+  $('__impTplBtn').addEventListener('click', impTemplate);
+  window.impOnChoose = function(inp){ const f = inp.files && inp.files[0]; if (f) Promise.resolve(impHandleFile(f)).finally(() => { inp.value = ''; }); };
+  $('__bookClose').addEventListener('click', closeBookPreview);
+  $('__bookPrint').addEventListener('click', bkPrint);
+})();
 
 /* ---------- ⑬ 键盘总控（分层守卫：搜索框 > 弹窗 > 输入型目标 > 全局快捷键） ---------- */
 document.addEventListener('keydown', e => {
@@ -6198,6 +6239,8 @@ document.addEventListener('keydown', e => {
     if (cuIsOpen()){ e.preventDefault(); e.stopPropagation(); closeCulture(); return; }
     if (wmIsOpen()){ e.preventDefault(); e.stopPropagation(); closeWizard(); return; }
     if (pimpIsOpen()){ e.preventDefault(); e.stopPropagation(); closePhotoImpModal(); return; }
+    if (bkIsOpenFn()){ e.preventDefault(); e.stopPropagation(); closeBookPreview(); return; }
+    if (impIsOpen()){ e.preventDefault(); e.stopPropagation(); closeImportModal(); return; }
     if (stmIsOpen()){ e.preventDefault(); e.stopPropagation(); closeSubtreeExport(); return; }
     if (pdfIsOpen()){ e.preventDefault(); e.stopPropagation(); closePdfExport(); return; }
     if (ucfIsOpen()){ e.preventDefault(); e.stopPropagation(); document.getElementById('__ucfCancel').click(); return; }
@@ -6210,6 +6253,7 @@ document.addEventListener('keydown', e => {
   }
   /* 其余按键：输入中 / 弹窗开着 / 导出遮罩在 一律不触发全局快捷键（v12 泄漏 bug 根因） */
   if (typing || dmIsOpen() || hmIsOpen() || smIsOpen() || cuIsOpen() || wmIsOpen() || pimpIsOpen() || stmIsOpen() || pdfIsOpen() || ucfIsOpen() || uddIsOpen()
+      || bkIsOpenFn() || impIsOpen()
       || document.getElementById('__exportBusy') || e.defaultPrevented) return;
 
   const mod = e.ctrlKey || e.metaKey;
@@ -6299,7 +6343,5 @@ else if (_seededFrom === 'file') toast('黄氏八十代字辈与谱头已预置�
 </script>
 
 <div id="printArea"></div>
-
-
-
+<script src="assets/book.js?v=1535"></script>
 </body></html>
